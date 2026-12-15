@@ -8,11 +8,17 @@ Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
 Use cWebCombo.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
 Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
 Use EquipoSelect.wo
+Use PosicionSelect.wo
+Use JugadorPosicionSelect.wo
 
 Object oJugadorZoom is a cWebView
     Set piColumnCount to 12
@@ -32,6 +38,16 @@ Object oJugadorZoom is a cWebView
 
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server To oequipo_DD
+    End_Object 
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object 
+
+    // Solo las posiciones del jugador que se esta viendo
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server To ojugador_DD
+        Set DDO_Server To oposicion_DD
+        Set Constrain_File To jugador.File_Number
     End_Object 
 
     Set Main_DD To ojugador_DD
@@ -106,16 +122,51 @@ Object oJugadorZoom is a cWebView
             End_Procedure
         End_Object 
         Object oVerPosicionesBtn is a cWebButton
-    Set psCaption to "Ver Posiciones"
-    Set piColumnSpan to 4
-    Set piColumnIndex to 0
+            Set psCaption to "Ver Posiciones"
+            Set piColumnSpan to 4
+            Set piColumnIndex to 0
 
-    Procedure OnClick
-        tWebNavigateData NavigateData
-        Move nfUndefined to NavigateData.eNavigateType
-        Send NavigateForward to oPosicionSelect Self (&NavigateData)
-    End_Procedure
-End_Object
+            // Navegacion nfUndefined: muestra todas las posiciones
+            WebRegisterPath ntNavigateForwardCustom oPosicionSelect
+
+            Procedure OnClick
+                Send NavigatePath
+            End_Procedure
+        End_Object 
+
+        Object oEditarPosicionesBtn is a cWebButton
+            Set psCaption to "Editar Posiciones"
+            Set piColumnSpan to 4
+            Set piColumnIndex to 0
+
+            WebRegisterPath ntNavigateForward oJugadorPosicionSelect
+
+            Procedure OnClick
+                Send NavigatePath
+            End_Procedure
+        End_Object 
+
+        // Posiciones del jugador (solo lectura)
+        Object oPosicionesList is a cWebList
+            Set Server to ojugadorposicion_DD
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set piHeight to 200
+            Set pbColumnSortable to False
+            Set psPlaceHolder to "Este jugador no tiene posiciones"
+
+            Object oposicionID is a cWebColumn
+                Entry_Item posicion.ID
+                Set psCaption to "ID"
+                Set piWidth to 50
+            End_Object 
+
+            Object oposicionNombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posición"
+                Set piWidth to 250
+            End_Object 
+        End_Object 
     End_Object 
 
     Object oActionGroup is a cWebMenuGroup
@@ -170,6 +221,10 @@ End_Object
         Get Server to hoDD
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
+
+        // Un jugador nuevo no puede tener posiciones hasta que se guarda
+        WebSet pbRender of oEditarPosicionesBtn to bHasRecord
+        WebSet pbRender of oPosicionesList to bHasRecord
 
         // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False
