@@ -18,6 +18,11 @@ Class cjugadorposicionDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
+        // La clave primaria no se puede modificar en registros existentes
+        Set Key_Field_State Field jugadorposicion.ID to True
+
+        // JugadorID y PosicionID (NOT NULL): lo obliga DD_FINDREQ, que exige elegir un registro padre valido
+
     End_Procedure
 
 End_Class

@@ -16,6 +16,23 @@ Class cposicionDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
+        // La clave primaria no se puede modificar en registros existentes
+        Set Key_Field_State Field posicion.ID to True
+
+        // Campos NOT NULL de la base de datos
+        Set Field_Option Field posicion.Nombre DD_REQUIRED to True
+
+    End_Procedure
+
+    // Nombre (y apellido) se escriben al crear el registro, pero despues no se
+    // pueden modificar. DD_NOPUT solo se activa cuando el registro ya existe.
+    Procedure OnNewCurrentRecord RowID riOld RowID riNew
+        Boolean bExiste
+
+        Forward Send OnNewCurrentRecord riOld riNew
+
+        Move (not(IsNullRowId(riNew))) to bExiste
+        Set Field_Option Field posicion.Nombre DD_NOPUT to bExiste
     End_Procedure
 
 End_Class

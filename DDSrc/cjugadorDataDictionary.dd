@@ -1,4 +1,5 @@
 ﻿Use DataDict.pkg
+Use NacionalidadTable.pkg
 
 Open jugador
 Open jugadorposicion
@@ -19,6 +20,40 @@ Class cjugadorDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
+        // La clave primaria no se puede modificar en registros existentes
+        Set Key_Field_State Field jugador.ID to True
+
+        // Campos NOT NULL de la base de datos
+        Set Field_Option Field jugador.Nombre DD_REQUIRED to True
+        Set Field_Option Field jugador.Apellido DD_REQUIRED to True
+
+        // EquipoID admite NULL: un jugador puede estar sin equipo
+        Set ParentNullAllowed equipo.File_Number to True
+
+        // Nacionalidades validas (tablas CodeType y CodeMast)
+        Set Field_Value_Table Field jugador.Nacionalidad to (oNacionalidadTable(Self))
+
+    End_Procedure
+
+    // Nombre (y apellido) se escriben al crear el registro, pero despues no se
+    // pueden modificar. DD_NOPUT solo se activa cuando el registro ya existe.
+    Procedure OnNewCurrentRecord RowID riOld RowID riNew
+        Boolean bExiste
+
+        Forward Send OnNewCurrentRecord riOld riNew
+
+        Move (not(IsNullRowId(riNew))) to bExiste
+        Set Field_Option Field jugador.Nombre DD_NOPUT to bExiste
+        Set Field_Option Field jugador.Apellido DD_NOPUT to bExiste
+    End_Procedure
+
+    // Sin equipo se guarda NULL y no 0 (0 incumpliria la clave foranea)
+    Procedure OnSaveRecord
+        Forward Send OnSaveRecord
+
+        If (jugador.EquipoID = 0) Begin
+            Set_Attribute DF_FIELD_IS_NULL of (RefTable(jugador)) (RefTable(jugador.EquipoID)) to True
+        End
     End_Procedure
 
 End_Class
