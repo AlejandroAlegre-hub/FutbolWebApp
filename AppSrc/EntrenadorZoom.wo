@@ -7,10 +7,13 @@ Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
+Use cWebCombo.pkg
+Use cWebButton.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
 Use centrenadorDataDictionary.dd
+Use EquipoSelect.wo
 
 Object oEntrenadorZoom is a cWebView
     Set piColumnCount to 12
@@ -64,7 +67,7 @@ Object oEntrenadorZoom is a cWebView
             Set psLabel to "Apellido"
         End_Object 
 
-        Object oentrenadorNacionalidad is a cWebForm
+        Object oentrenadorNacionalidad is a cWebCombo
             Entry_Item entrenador.Nacionalidad
             Set piColumnSpan to 8
             Set piColumnIndex to 0
@@ -80,8 +83,7 @@ Object oEntrenadorZoom is a cWebView
             Set psLabel to "EquipoID"
             Set pbPromptButton to True
 
-// ToDo: Fill in the from-child parent Select view object name for navigate forward
-//            WebRegisterPath ntNavigateForward oSelectView
+            WebRegisterPath ntNavigateForward oEquipoSelect
 
             Procedure OnPrompt
                 Send NavigatePath
@@ -96,11 +98,45 @@ Object oEntrenadorZoom is a cWebView
             Set psLabel to "Equipo"
             Set pbPromptButton to True
 
-// ToDo: Fill in the from-child parent Select view object name for navigate forward
-//            WebRegisterPath ntNavigateForward oSelectView
+            WebRegisterPath ntNavigateForward oEquipoSelect
 
             Procedure OnPrompt
                 Send NavigatePath
+            End_Procedure
+        End_Object 
+
+        // Deja al entrenador sin equipo (EquipoID = NULL)
+        Object oDespedirBtn is a cWebButton
+            Set psCaption to "Despedir"
+            Set piColumnSpan to 4
+            Set piColumnIndex to 0
+
+            Procedure DespedirEntrenador
+                Integer iError
+
+                // Se quita el equipo y se guarda el entrenador
+                Send Clear of oequipo_DD
+                Set Changed_State of oentrenador_DD to True
+
+                Get Request_Validate of oentrenador_DD to iError
+                If (iError = 0) Begin
+                    Send Request_Save of oentrenador_DD
+                End
+
+                // Muestra lo que ha quedado guardado en la base de datos
+                Send RefreshRecord
+                Send SetActionButtons
+            End_Procedure
+
+            Procedure ConfirmarDespido Integer eConfirmMode
+                If (eConfirmMode = cmYes) Begin
+                    Send DespedirEntrenador
+                End
+            End_Procedure
+            WebPublishProcedure ConfirmarDespido
+
+            Procedure OnClick
+                Send ShowYesNo Self (RefProc(ConfirmarDespido)) "¿Seguro que quieres despedir a este entrenador? Se quedará sin equipo." "Despedir"
             End_Procedure
         End_Object 
     End_Object 
@@ -151,12 +187,16 @@ Object oEntrenadorZoom is a cWebView
 
     Procedure SetActionButtons
         tWebNavigateData NavigateData
-        Boolean bHasRecord
+        Boolean bHasRecord bTieneEquipo
         Handle hoDD
 
         Get Server to hoDD
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
+        Get HasRecord of oequipo_DD to bTieneEquipo
+
+        // Solo se puede despedir a un entrenador que tiene equipo
+        WebSet pbRender of oDespedirBtn to (bHasRecord and bTieneEquipo)
 
         // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False

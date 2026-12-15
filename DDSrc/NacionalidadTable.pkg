@@ -1,0 +1,9 @@
+﻿// Tabla de validacion de nacionalidades, compartida por jugador y entrenador.
+// Los valores estan en CodeMast, con el tipo "NACION" definido en CodeType.
+Use DDvaltbl.pkg
+
+Object oNacionalidadTable is a CodeValidationTable
+    Set Type_Value to "NACION"
+    // Nacionalidad admite NULL en la base de datos
+    Set Allow_Blank_State to True
+End_Object
